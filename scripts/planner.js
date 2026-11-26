@@ -1,5 +1,5 @@
 const TEAM_SIZE=6;
-const starOptions=['',...['Yellow','Purple','Red'].flatMap(t=>Array.from({length:6},(_,i)=>`${t} ${i+1}`)),'Diamond 1'];
+const starOptions=['',...['Yellow','Purple','Red'].flatMap(t=>Array.from({length:6},(_,i)=>`${t} ${i+1}`)),'Diamond 1','Divine Awakening'];
 function parseStar(value){
   const raw=String(value||'').trim();
   if(!raw)return null;
@@ -10,8 +10,17 @@ function parseStar(value){
   // Every colour displays exactly the selected rank's number of stars.
   return {color,rank,count:rank,label:color[0].toUpperCase()+color.slice(1)+' '+rank};
 }
-function starsHtml(value){const s=parseStar(value);if(!s)return value?`<span class="star-custom">${esc(value)}</span>`:'<span class="star-empty">Not set</span>';return `<span class="rank-stars ${s.color}" title="${esc(s.label)}" aria-label="${esc(s.label)}"><span aria-hidden="true">${s.color==='diamond'?'◆'.repeat(s.count):'★'.repeat(s.count)}</span></span>`;}
-function starPicker(value){const s=parseStar(value),v=s?.label||String(value||'');let opts=[...starOptions];if(v&&!opts.includes(v))opts.push(v);return `<select id="star-rank" name="star">${opts.map(x=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(x||'Not set')}</option>`).join('')}</select><div class="star-preview" id="star-preview">${starsHtml(value)}</div>`;}
+function starsHtml(value){
+  if(value==='Divine Awakening')return '<img class="divine-rank" src="assets/divine-awakening.png" alt="Divine Awakening" title="Divine Awakening">';
+const s=parseStar(value);if(!s)return value?`<span class="star-custom">${esc(value)}</span>`:'<span class="star-empty">Not set</span>';return `<span class="rank-stars ${s.color}" title="${esc(s.label)}" aria-label="${esc(s.label)}"><span aria-hidden="true">${s.color==='diamond'?'◆'.repeat(s.count):'★'.repeat(s.count)}</span></span>`;}
+function starPicker(value) {
+  const current = parseStar(value)?.label || String(value || '');
+  const options = starOptions.includes(current) ? starOptions : [...starOptions, current];
+  return `<details class="rank-picker"><summary aria-label="Choose star rank">${starsHtml(current)}</summary>
+    <fieldset><legend>Choose star rank</legend>${options.map(rank =>
+      `<label title="${esc(rank || 'Not set')}"><input type="radio" name="star" value="${esc(rank)}" aria-label="${esc(rank || 'Not set')}" ${rank === current ? 'checked' : ''}>${starsHtml(rank)}</label>`
+    ).join('')}</fieldset></details>`;
+}
 const skillsMatch=(c,re)=>c.skills.find(s=>s.description&&!/temporarily unavailable/i.test(s.description)&&re.test(s.description));
 const skillNamed=(c,name)=>c.skills.find(s=>s.name===name);
 const effectSkill=(c,effect)=>skillsMatch(c,new RegExp('(?:appl(?:ies|y)|inflicts?|afflicts?)\\s+(?:an? |the |additional(?:ly)? )?\\['+effect+'\\]','i'));

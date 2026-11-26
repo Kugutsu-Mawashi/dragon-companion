@@ -27,3 +27,11 @@ input,select,textarea{background-color:#130f13;color:#efdfd3;border:1px solid #6
 .profile-form{margin-top:1rem}.profile-stats h3{margin:.6rem 0}.profile-stats table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.profile-stats th,.profile-stats td{text-align:right;padding:.55rem .3rem;border-bottom:1px solid #603641}.profile-stats th:first-child{text-align:left}.profile-stats thead{color:#e8c6b6}.profile-stats .subtle{line-height:1.5;margin:.55rem 0}.profile-skills summary,.skill summary{cursor:pointer;color:#ffb0a3;font-weight:600;padding:.4rem 0}.skill-levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.4rem;margin:.5rem 0}.skill-levels div{padding:.35rem;border-left:2px solid #77434a}.skill-levels dd{margin:0}.skill-levels dt{font-size:.85rem;color:#d0b8b9}.skill p{white-space:pre-line}
 
 .profile-actions{margin:0 0 16px;flex-wrap:wrap}
+.rank-picker summary{cursor:pointer;padding:.5rem;border:1px solid var(--border);border-radius:6px}
+.rank-picker fieldset{margin:.4rem 0;padding:.5rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.25rem;border:1px solid var(--border)}
+.rank-picker fieldset label{display:flex;flex-direction:row;align-items:center;gap:.4rem;cursor:pointer;padding:.25rem}
+.rank-picker input[type=radio]{width:auto;min-width:0;accent-color:#bc5563}
+.divine-rank{width:3.7rem;height:auto;vertical-align:middle}
+.faction-value{display:block;margin:.45rem 0}
+#nav button:disabled{opacity:.55;cursor:default}
+.grid.stats:has(>:last-child:nth-child(3)){grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
