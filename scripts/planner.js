@@ -11,13 +11,17 @@ function parseStar(value){
   return {color,rank,count:rank,label:color[0].toUpperCase()+color.slice(1)+' '+rank};
 }
 function starsHtml(value){
-  if(value==='Divine Awakening')return '<img class="divine-rank" src="assets/divine-awakening.png" alt="Divine Awakening" title="Divine Awakening">';
-const s=parseStar(value);if(!s)return value?`<span class="star-custom">${esc(value)}</span>`:'<span class="star-empty">Not set</span>';return `<span class="rank-stars ${s.color}" title="${esc(s.label)}" aria-label="${esc(s.label)}"><span aria-hidden="true">${s.color==='diamond'?'◆'.repeat(s.count):'★'.repeat(s.count)}</span></span>`;}
+  const rank = value === 'Divine Awakening'
+    ? {color:'awakened', label:value, count:1}
+    : parseStar(value);
+  if (!rank) return value ? `<span class="star-custom">${esc(value)}</span>` : '<span class="star-empty">Not set</span>';
+  return `<span class="rank-stars ${rank.color}" title="${esc(rank.label)}" aria-label="${esc(rank.label)}"><span aria-hidden="true">${'★'.repeat(rank.count)}</span></span>`;
+}
 function starPicker(value) {
   const current = parseStar(value)?.label || String(value || '');
   const options = starOptions.includes(current) ? starOptions : [...starOptions, current];
-  return `<details class="rank-picker"><summary aria-label="Choose star rank">${starsHtml(current)}</summary>
-    <fieldset><legend>Choose star rank</legend>${options.map(rank =>
+  return `<details class="rank-picker"><summary aria-label="Star rank: ${esc(current || 'Not set')}">${starsHtml(current)}</summary>
+    <fieldset><legend class="rank-sr">Choose star rank</legend>${options.map(rank =>
       `<label title="${esc(rank || 'Not set')}"><input type="radio" name="star" value="${esc(rank)}" aria-label="${esc(rank || 'Not set')}" ${rank === current ? 'checked' : ''}>${starsHtml(rank)}</label>`
     ).join('')}</fieldset></details>`;
 }

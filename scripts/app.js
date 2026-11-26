@@ -83,13 +83,28 @@ document.addEventListener('click',closeOnBackdropClick);
 function addModal(){modal('Add a Luminary',`<input id="add-search" placeholder="Find a character…" aria-label="Filter character list"><br><br><div id="add-results" class="list">${addResults('')}</div>`)}
 function addResults(s){let rows=CHARACTERS.filter(c=>c.visible&&!state.roster[c.id]&&`${c.name} ${c.title}`.toLowerCase().includes(s.toLowerCase())).sort(byName).slice(0,35);return rows.length?rows.map(c=>`<div class="row">${avatar(c)}<div><b>${esc(c.name)}</b><p>${esc(c.title)} · ${esc(c.role)} · ${esc(c.rarity)}</p></div>${button('Collect','details:'+c.id,'primary mini')}</div>`).join(''):'<p class="muted">No matching untracked characters.</p>'}
 document.addEventListener('change',e=>{if(e.target.id==='db-sort'){sortMode=e.target.value;render()}});
-document.addEventListener('change', e => {
-  const picker = e.target.closest('.rank-picker');
-  if (!picker || e.target.name !== 'star') return;
+document.addEventListener('click', e => {
+  const picker = document.querySelector('.rank-picker[open]');
+  if (!picker) return;
+  if (!picker.contains(e.target)) {
+    picker.open = false;
+    return;
+  }
+  if (!e.target.matches('input[name="star"]')) return;
   const summary = picker.querySelector('summary');
   summary.innerHTML = starsHtml(e.target.value);
+  summary.setAttribute('aria-label', 'Star rank: ' + (e.target.value || 'Not set'));
   picker.open = false;
   summary.focus();
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const picker = document.querySelector('.rank-picker[open]');
+  if (picker) {
+    e.preventDefault();
+    picker.open = false;
+    picker.querySelector('summary').focus();
+  }
 });
 const statLabels = {HP:'HP', ATK:'Attack', PDEF:'Physical defence', MDEF:'Magic defence'};
 const numberFormat = new Intl.NumberFormat('en-GB');
@@ -110,7 +125,7 @@ function statTable(c) {
   if (p.maxStats) notes.push(esc(p.maxNote || 'Max compares level 100 at 19 stars, before equipment, runes, artifacts and myths.'));
   if (p.sourceUrl) notes.push('Ranks from ' + profileLink(p) + '.');
   else notes.push('Ranks compare the 120 tracker records at their respective max benchmarks. Tied values share a rank.');
-  return `<section class="wide profile-stats"><h3>Reference stats</h3><table aria-label="Luminary reference stats"><thead><tr><th>Stat</th><th>Base · Lv 1</th><th>Max</th><th>${p.sourceUrl?'Gacha.gg':'Tracker'} rank</th></tr></thead><tbody>${rows}</tbody></table><p class="subtle">${notes.join(' ')}</p></section>`;
+  return `<section class="wide profile-stats"><h3>Reference stats</h3><table aria-label="Luminary reference stats"><thead><tr><th>Stat</th><th>Base · Lv 1</th><th>Max</th><th>Rank</th></tr></thead><tbody>${rows}</tbody></table><p class="subtle">${notes.join(' ')}</p></section>`;
 }
 function factionValue(c, index) {
   return c.profile.factions?.[index] || 'Unknown';
@@ -145,8 +160,8 @@ function details(id) {
     </div>
     <div class="unit-head">${avatar(c)}<div><b>${esc(c.title)}</b><div class="tags">${rarityTag(c)} ${roleTag(c)}</div></div></div>
     <form class="form profile-form" id="charform" data-id="${id}">
-      <div>Star rank${starPicker(p.star)}</div>
-      <label>Level<input type="number" min="1" name="level" value="${esc(p.level)}"></label>
+      <div class="profile-field"><span>Star rank</span>${starPicker(p.star)}</div>
+      <label class="profile-field">Level<input type="number" min="1" name="level" value="${esc(p.level)}"></label>
       <div>Primary faction<strong class="faction-value">${esc(factionValue(c,0))}</strong></div>
       <div>Secondary faction<strong class="faction-value">${esc(factionValue(c,1))}</strong></div>
       ${statTable(c)}
