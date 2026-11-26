@@ -12,10 +12,78 @@ function normalize(v, importing=false){let s=emptyState();if(!v||Array.isArray(v
 const byName=(a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'})||a.title.localeCompare(b.title)||a.id-b.id;
 const DREAM_TEAMS={firstTeam:'First Team',secondTeam:'Second Team',main:'Dream First Team',second:'Dream Second Team'};
 const isDreamTeam=key=>key==='main'||key==='second';
-function lineupTile(key,id,i,slots,candidates){const c=byId(id),owned=!!state.roster[id],title=DREAM_TEAMS[key],kind=i<TEAM_SIZE?'starter':'substitute',position=i<TEAM_SIZE?i+1:i-TEAM_SIZE+1;return `<div class="dream-slot lineup-tile ${c?(owned?'dream-owned':'dream-unowned'):'dream-empty'}"><div class="dream-portrait">${c?avatar(c):'<span class="avatar">＋</span>'}</div><span class="dream-class">${c?esc(c.role):'Unassigned'}</span><b title="${c?esc(c.name+' • '+c.title):''}">${c?esc(c.name):'Empty'}</b>${c?`<span class="dream-title" title="${esc(c.title||'Luminary')}">${esc(c.title||'Luminary')}</span>${isDreamTeam(key)?`<span class="tag ${owned?'gold':'dream-missing-tag'}">${owned?'Owned':'Not owned'}</span>`:starsHtml(state.roster[id]?.star)}`:'<span class="dream-title">Choose Luminary</span>'}<select data-dream-team="${key}" data-dream-slot="${i}" aria-label="${title}, ${kind} ${position}"><option value="0">Select</option>${candidates.map(x=>`<option value="${x.id}" ${id===x.id?'selected':''} ${slots.includes(x.id)&&id!==x.id?'disabled':''}>${esc(x.name)}${x.title?' • '+esc(x.title):''}</option>`).join('')}</select></div>`}
-function dreamTeamSection(){const all=CHARACTERS.slice().sort(byName),owned=all.filter(c=>state.roster[c.id]);return `<section class="dream-section roster-teams-section" aria-label="Teams"><div class="section-head"><div><h2>Teams</h2><p>Build your two current lineups and two dream lineups. Six starters, three substitutes. Grey dream portraits indicate Luminaries you haven't collected.</p></div><span class="tag gold">Team planner</span></div><div class="lineup-scroll"><div class="lineup-rows">${Object.entries(DREAM_TEAMS).map(([key,title])=>{const slots=state.dreamTeams[key],dream=isDreamTeam(key),candidates=dream?all:owned,starting=slots.slice(0,TEAM_SIZE),subs=slots.slice(TEAM_SIZE),ownedCount=slots.filter(id=>id&&state.roster[id]).length,picked=slots.filter(Boolean).length,collapsed=!!state.collapsedTeams[key];return `<article class="card lineup-row ${collapsed?'lineup-collapsed':''}"><button type="button" class="lineup-toggle" data-lineup-toggle="${key}" aria-expanded="${!collapsed}" aria-controls="lineup-content-${key}"><span class="lineup-toggle-icon" aria-hidden="true">${collapsed?'＋':'−'}</span><span class="lineup-toggle-title">${title}</span><span class="lineup-summary">${starting.filter(Boolean).length}/6 starters · ${subs.filter(Boolean).length}/3 substitutes</span>${dream?`<span class="tag ${ownedCount===picked&&picked===TEAM_SIZE+3?'teal':'gold'}">${ownedCount}/${picked||9} owned</span>`:''}<span class="lineup-toggle-label">${collapsed?'Expand':'Collapse'}</span></button><div id="lineup-content-${key}" class="lineup-row-content" ${collapsed?'hidden':''}><section class="lineup-group lineup-starters"><div class="lineup-heading"><h3>Starters</h3><span class="subtle">${starting.filter(Boolean).length}/6</span></div><div class="lineup-starter-slots">${starting.map((id,i)=>lineupTile(key,id,i,slots,candidates)).join('')}</div></section><section class="lineup-group lineup-subs"><div class="lineup-heading"><h3>Substitutes</h3><span class="subtle">${subs.filter(Boolean).length}/3</span></div><div class="lineup-sub-slots">${subs.map((id,i)=>lineupTile(key,id,i+TEAM_SIZE,slots,candidates)).join('')}</div></section></div></article>`}).join('')}</div></div></section>`}
+function lineupTile(key,id,i,slots,candidates){const c=byId(id),owned=!!state.roster[id],title=DREAM_TEAMS[key],kind=i<TEAM_SIZE?'starter':'substitute',position=i<TEAM_SIZE?i+1:i-TEAM_SIZE+1;return `<div data-lineup-key="${key}" data-lineup-index="${i}" class="dream-slot lineup-tile ${c?(owned?'dream-owned':'dream-unowned'):'dream-empty'}"><div class="dream-portrait" ${c?'style="cursor:grab;touch-action:none;user-select:none"':''}>${c?avatar(c):'<span class="avatar">＋</span>'}</div><span class="dream-class">${c?esc(c.role):'Unassigned'}</span><b title="${c?esc(c.name+' • '+c.title):''}">${c?esc(c.name):'Empty'}</b>${c?`<span class="dream-title" title="${esc(c.title||'Luminary')}">${esc(c.title||'Luminary')}</span>${isDreamTeam(key)?`<span class="tag ${owned?'gold':'dream-missing-tag'}">${owned?'Owned':'Not owned'}</span>`:starsHtml(state.roster[id]?.star)}`:'<span class="dream-title">Choose Luminary</span>'}<select data-dream-team="${key}" data-dream-slot="${i}" aria-label="${title}, ${kind} ${position}"><option value="0">Select</option>${candidates.map(x=>`<option value="${x.id}" ${id===x.id?'selected':''} ${slots.includes(x.id)&&id!==x.id?'disabled':''}>${esc(x.name)}${x.title?' • '+esc(x.title):''}</option>`).join('')}</select></div>`}
+function dreamTeamSection(){const all=CHARACTERS.slice().sort(byName),owned=all.filter(c=>state.roster[c.id]);return `<section class="dream-section roster-teams-section" aria-label="Teams"><div class="section-head"><div><h2>Teams</h2><p>Build your two current lineups and two dream lineups. Drag a portrait to another slot in the same team to move or swap starters and substitutes. Grey dream portraits indicate Luminaries you haven't collected.</p></div><span class="tag gold">Team planner</span></div><div class="lineup-scroll"><div class="lineup-rows">${Object.entries(DREAM_TEAMS).map(([key,title])=>{const slots=state.dreamTeams[key],dream=isDreamTeam(key),candidates=dream?all:owned,starting=slots.slice(0,TEAM_SIZE),subs=slots.slice(TEAM_SIZE),ownedCount=slots.filter(id=>id&&state.roster[id]).length,picked=slots.filter(Boolean).length,collapsed=!!state.collapsedTeams[key];return `<article class="card lineup-row ${collapsed?'lineup-collapsed':''}"><button type="button" class="lineup-toggle" data-lineup-toggle="${key}" aria-expanded="${!collapsed}" aria-controls="lineup-content-${key}"><span class="lineup-toggle-icon" aria-hidden="true">${collapsed?'＋':'−'}</span><span class="lineup-toggle-title">${title}</span><span class="lineup-summary">${starting.filter(Boolean).length}/6 starters · ${subs.filter(Boolean).length}/3 substitutes</span>${dream?`<span class="tag ${ownedCount===picked&&picked===TEAM_SIZE+3?'teal':'gold'}">${ownedCount}/${picked||9} owned</span>`:''}<span class="lineup-toggle-label">${collapsed?'Expand':'Collapse'}</span></button><div id="lineup-content-${key}" class="lineup-row-content" ${collapsed?'hidden':''}><section class="lineup-group lineup-starters"><div class="lineup-heading"><h3>Starters</h3><span class="subtle">${starting.filter(Boolean).length}/6</span></div><div class="lineup-starter-slots">${starting.map((id,i)=>lineupTile(key,id,i,slots,candidates)).join('')}</div></section><section class="lineup-group lineup-subs"><div class="lineup-heading"><h3>Substitutes</h3><span class="subtle">${subs.filter(Boolean).length}/3</span></div><div class="lineup-sub-slots">${subs.map((id,i)=>lineupTile(key,id,i+TEAM_SIZE,slots,candidates)).join('')}</div></section></div></article>`}).join('')}</div></div></section>`}
 function toggleLineup(key){if(!Object.hasOwn(DREAM_TEAMS,key))return false;if(state.collapsedTeams[key])delete state.collapsedTeams[key];else state.collapsedTeams[key]=true;save();return true}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lineup-toggle]');if(!b)return;const key=b.dataset.lineupToggle;if(toggleLineup(key)){render();document.querySelector(`[data-lineup-toggle="${key}"]`)?.focus()}});
+function swapLineupSlots(key, from, to) {
+  if (!Object.hasOwn(DREAM_TEAMS, key)) return false;
+  const slots = state.dreamTeams[key];
+  if (![from,to].every(i => Number.isInteger(i) && i >= 0 && i < slots.length) ||
+      from === to || !slots[from]) return false;
+  [slots[from], slots[to]] = [slots[to], slots[from]];
+  save();
+  return true;
+}
+
+let lineupDrag = null;
+function lineupDestination(x, y) {
+  const tile = document.elementFromPoint(x, y)?.closest('[data-lineup-index]');
+  return tile && tile !== lineupDrag.tile && tile.dataset.lineupKey === lineupDrag.key ? tile : null;
+}
+function clearLineupDrag() {
+  const drag = lineupDrag;
+  if (!drag) return;
+  lineupDrag = null;
+  drag.tile.style.opacity = '';
+  if (drag.over) drag.over.style.outline = '';
+  if (drag.tile.hasPointerCapture(drag.pointer)) drag.tile.releasePointerCapture(drag.pointer);
+}
+document.addEventListener('pointerdown', e => {
+  if (!e.isPrimary || e.button !== 0 || e.target.closest('select,button,input,a')) return;
+  const tile = e.target.closest('[data-lineup-index]');
+  if (!tile || (e.pointerType !== 'mouse' && !e.target.closest('.dream-portrait'))) return;
+  const key = tile.dataset.lineupKey, index = Number(tile.dataset.lineupIndex);
+  if (!state.dreamTeams[key]?.[index]) return;
+  clearLineupDrag();
+  lineupDrag = {tile, key, index, pointer:e.pointerId, x:e.clientX, y:e.clientY, active:false, over:null};
+  tile.setPointerCapture(e.pointerId);
+});
+document.addEventListener('pointermove', e => {
+  const drag = lineupDrag;
+  if (!drag || e.pointerId !== drag.pointer) return;
+  if (!drag.active && Math.hypot(e.clientX-drag.x, e.clientY-drag.y) < 6) return;
+  drag.active = true;
+  drag.tile.style.opacity = '0.55';
+  const strip = drag.tile.closest('.lineup-scroll');
+  if (strip) {
+    const bounds = strip.getBoundingClientRect();
+    if (e.clientX > Math.min(innerWidth,bounds.right)-32) strip.scrollLeft += 18;
+    else if (e.clientX < Math.max(0,bounds.left)+32) strip.scrollLeft -= 18;
+  }
+  const next = lineupDestination(e.clientX, e.clientY);
+  if (next !== drag.over) {
+    if (drag.over) drag.over.style.outline = '';
+    if (next) next.style.outline = '2px solid currentColor';
+    drag.over = next;
+  }
+});
+document.addEventListener('pointerup', e => {
+  const drag = lineupDrag;
+  if (!drag || e.pointerId !== drag.pointer) return;
+  const target = drag.active && lineupDestination(e.clientX, e.clientY);
+  clearLineupDrag();
+  if (target && swapLineupSlots(drag.key, drag.index, Number(target.dataset.lineupIndex))) render();
+});
+for (const event of ['lostpointercapture','pointercancel']) {
+  document.addEventListener(event, e => {
+    if (lineupDrag?.pointer === e.pointerId) clearLineupDrag();
+  });
+}
+document.addEventListener('dragstart', e => {
+  if (e.target.closest('[data-lineup-index]')) e.preventDefault();
+});
+
 function setDreamSlot(key,index,id){if(!Object.hasOwn(DREAM_TEAMS,key)||!Number.isInteger(index)||index<0||index>=TEAM_SIZE+3)return false;id=Number(id)||0;const slots=state.dreamTeams[key];if(id&&(!byId(id)||(!isDreamTeam(key)&&!state.roster[id])||slots.some((v,i)=>v===id&&i!==index)))return false;slots[index]=id;save();return true}
 document.addEventListener('change',e=>{const {dreamTeam,dreamSlot}=e.target.dataset;if(dreamTeam&&dreamSlot!==undefined){if(setDreamSlot(dreamTeam,Number(dreamSlot),e.target.value))render();}});
 const roster=()=>Object.entries(state.roster).map(([id,p])=>({c:byId(id),p})).filter(x=>x.c).sort((a,b)=>byName(a.c,b.c));
@@ -141,9 +209,9 @@ function skillCard(skill) {
 }
 function skillContent(c) {
   const p = c.profile;
-  const source = p.sourceUrl ? profileLink(p) : 'Game records · Gacha.gg has no skill page for this variant.';
+  const source = p.sourceUrl ? `<p class="subtle">${profileLink(p)}</p>` : '';
   const list = p.skills || c.skills;
-  return `<p class="subtle">${source}</p>${list.length ? list.map(skillCard).join('') : '<p>Skill data unavailable.</p>'}`;
+  return `${source}${list.length ? list.map(skillCard).join('') : '<p>Skill data unavailable.</p>'}`;
 }
 function details(id) {
   const c = byId(id);
@@ -180,3 +248,4 @@ document.addEventListener('change',e=>{let x=e.target;if(x.id==='role'||x.id==='
 document.addEventListener('submit',e=>{if(e.target.id==='charform'){e.preventDefault();let f=e.target,d=Object.fromEntries(new FormData(f)),id=f.dataset.id;if(!byId(id)?.visible&&!state.roster[id])return;state.roster[id]={...state.roster[id],...d,level:Math.max(1,Number(d.level)||1)};save();$('#modal').close();render();toast('Luminary profile saved')}else if(e.target.id==='taskform'){e.preventDefault();let d=Object.fromEntries(new FormData(e.target));state.tasks.push({id:String(Date.now())+'-'+Math.random().toString(36).slice(2),text:d.text.trim(),priority:d.priority,done:false});save();render();toast('Upgrade added')}});
 $('#quick-add').onclick=addModal;$('#menu').onclick=()=>$('.sidebar').classList.toggle('open');$('#export').onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='luminary-command-backup.json';a.click();URL.revokeObjectURL(u);toast('Backup exported')};$('#import').onclick=()=>$('#importfile').click();$('#importfile').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;let updated=normalize(JSON.parse(await f.text()),true);if(confirm('Replace your saved roster and plans with this backup?')){state=updated;save();render();toast('Backup imported')}}catch(err){toast('Invalid backup file')}finally{e.target.value=''}};
 window.addEventListener('hashchange',()=>{let v=location.hash.slice(1);if(labels[v]&&v!==view){navigate(v)}});navigate(labels[location.hash.slice(1)]?location.hash.slice(1):'overview');
+
